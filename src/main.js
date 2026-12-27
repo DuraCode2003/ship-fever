@@ -6,10 +6,12 @@ import iconCoin from 'lucide-static/icons/anchor.svg?raw';
 import iconShip from 'lucide-static/icons/ship.svg?raw';
 import iconMuster from 'lucide-static/icons/users.svg?raw';
 import iconPaint from 'lucide-static/icons/paint-roller.svg?raw';
+import iconZoom from 'lucide-static/icons/zoom-in.svg?raw';
 import iconLift from 'lucide-static/icons/helicopter.svg?raw';
 import { makeLevel } from './level.js';
 import { Sim } from './sim.js';
 import { View } from './view.js';
+import { HARBOURS_PER_THEME, themeFor } from './themes.js';
 import { sfx, setSound, unlock } from './audio.js';
 
 const BERTH_PRICE = 60, TOOL_PRICE = 40, KEY = 'ship-fever';
@@ -47,6 +49,14 @@ for (const [id, t] of Object.entries(TOOLS)) {
   $('tools').append(b);
 }
 
+const zoomButton = document.createElement('button');
+zoomButton.className = 'tool'; zoomButton.id = 'zoom';
+zoomButton.innerHTML = `${iconZoom}<span>Zoom</span>`;
+zoomButton.setAttribute('aria-label', 'Zoom in on the ships');
+zoomButton.onclick = () => { view.toggleZoom(); showZoom(); };
+$('tools').append(zoomButton);
+function showZoom() { zoomButton.setAttribute('aria-pressed', view.zoomed); }
+
 function hud() {
   $('level').textContent = `Harbour ${save.level}`;
   $('rough').hidden = !sim.level.rough;
@@ -66,15 +76,23 @@ function start() {
   sim = new Sim(makeLevel(save.level));
   armed = paused = saidMatch = false;
   closeDialog();
-  view.pads = { top: $('top').offsetHeight + 4, bottom: $('tools').offsetHeight + 12 };
   view.setSymbols(save.symbols);
+  measureHud();
   view.load(sim, BERTH_PRICE);
+  showZoom();
   sim.events.length = 0;
   hud();
   $('hint').classList.remove('show');
   if (save.level === 1) say('Tap a ship with clear water ahead of its bow', 60);
   else if (save.level === 6) say('Fogbound ships show their colour once their path is clear', 6);
+  else if (save.level % HARBOURS_PER_THEME === 1) say(themeFor(save.level).name, 3);
   else if (sim.level.rough) say('Rough seas: a tougher harbour', 3);
+}
+
+// On wide screens the HUD sits at the sides, so the harbour gets the full height.
+function measureHud() {
+  const wide = matchMedia('(min-aspect-ratio: 5/4)').matches;
+  view.pads = wide ? { top: 8, bottom: 12 } : { top: $('top').offsetHeight + 2, bottom: $('tools').offsetHeight + 4 };
 }
 
 function pay(price) {
@@ -105,10 +123,41 @@ function buyBerth() {
   return true;
 }
 
+// One finger taps a ship, or pans when zoomed in. Two fingers pinch.
+const touches = new Map();
+let dragged = false;
 $('scene').addEventListener('pointerdown', (e) => {
   unlock();
+  if (!touches.size) dragged = false;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+  if (touches.size > 1) dragged = true;
+  try { $('scene').setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+});
+$('scene').addEventListener('pointermove', (e) => {
+  const p = touches.get(e.pointerId);
+  if (!p) return;
+  const spread = () => { const [a, b] = [...touches.values()]; return [Math.hypot(a.x - b.x, a.y - b.y) || 1, (a.x + b.x) / 2, (a.y + b.y) / 2]; };
+  const before = touches.size === 2 && spread(), dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (before) {
+    const after = spread();
+    view.zoomBy(after[0] / before[0], after[1], after[2]);
+    view.pan(after[1] - before[1], after[2] - before[2]);
+    showZoom();
+  } else if (dragged || Math.hypot(p.x - p.x0, p.y - p.y0) > 10) {
+    if (!dragged) { dragged = true; if (view.zoomed) view.pan(p.x - p.x0, p.y - p.y0); } else if (view.zoomed) view.pan(dx, dy);
+  }
+});
+$('scene').addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); dragged = true; });
+$('scene').addEventListener('pointerup', (e) => {
+  if (!touches.delete(e.pointerId) || dragged) return;
+  tapAt(e.clientX, e.clientY);
+});
+$('scene').addEventListener('wheel', (e) => { e.preventDefault(); view.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); showZoom(); }, { passive: false });
+
+function tapAt(x, y) {
   if (paused || sim.status !== 'playing') return;
-  const hit = view.pick(e.clientX, e.clientY);
+  const hit = view.pick(x, y);
   if (!hit) return;
   if (hit.berth !== undefined) { if (!sim.berths[hit.berth].open) buyBerth(); return; }
   if (armed) {
@@ -117,7 +166,7 @@ $('scene').addEventListener('pointerdown', (e) => {
     return;
   }
   sim.tap(hit.ship);
-});
+}
 
 function react(e) {
   const p = e.ship && view.models.get(e.ship)?.position;
@@ -196,7 +245,7 @@ $('gear').onclick = () => {
 };
 
 setSound(save.sound);
-addEventListener('resize', () => view.resize());
+addEventListener('resize', () => { measureHud(); view.resize(); view.clampZoom(view.goal); showZoom(); });
 document.fonts.load('800 78px "Barlow Condensed"').finally(() => {
   start();
   let last = performance.now();

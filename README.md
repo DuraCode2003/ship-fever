@@ -13,8 +13,11 @@ npm run dev
 | --- | --- |
 | `src/layout.js` | World geometry, ship colours, sailing paths |
 | `src/level.js` | Level generator and difficulty settings |
+| `src/themes.js` | Locations: colours and light, one per ten harbours |
+| `src/fleet.js` | Which ship is drawn for each hull length (cosmetic) |
 | `src/sim.js` | Rules, with no rendering |
 | `src/models.js` | Ships, port and passengers, built in code |
+| `src/traffic.js` | How ships move and wait so they never cross each other |
 | `src/view.js` | Scene, camera, animation |
 | `src/main.js` | Input, HUD, dialogs, saving |
 | `docs/bus-fever-mechanics.md` | What was learned from Bus Fever Party |
