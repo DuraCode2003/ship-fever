@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12324a">
+  <title>Ship Fever</title>
+</head>
+<body>
+  <canvas id="scene" aria-label="Harbour. Tap ships to send them to the port."></canvas>
+  <header id="top">
+    <div class="group">
+      <h1 class="plate"><span id="level"></span><small id="rough" hidden>Rough seas</small></h1>
+      <div class="plate"><span id="shipIcon"></span><span id="left" aria-label="Ships still anchored"></span></div>
+    </div>
+    <div class="group">
+      <div class="plate coins"><span id="coinIcon"></span><span id="coins" aria-label="Coins"></span></div>
+      <button id="gear" class="plate" aria-label="Pause and settings"></button>
+    </div>
+  </header>
+  <p id="hint" role="status"></p>
+  <nav id="tools" aria-label="Tools"></nav>
+  <dialog id="dialog" aria-labelledby="dialogTitle">
+    <h2 id="dialogTitle"></h2>
+    <p id="dialogText"></p>
+    <div id="dialogBody"></div>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
