@@ -23,9 +23,9 @@ h1 small { font-size: 16px; line-height: 1; color: var(--signal); }
 #hint { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); translate: -50% 8px; width: max-content; max-width: calc(100% - 24px); padding: 12px 16px; border-radius: 10px; background: var(--ink); color: var(--plate); box-shadow: 0 4px 0 #d8c9a4; text-align: center; opacity: 0; transition: opacity 180ms, translate 180ms; pointer-events: none; }
 #hint.show { opacity: 1; translate: -50% 0; }
 
-#tools { position: fixed; bottom: 0; left: 50%; translate: -50%; width: min(100%, 420px); padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#tools { position: fixed; bottom: 0; left: 50%; translate: -50%; width: min(100%, 420px); padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .tool { position: relative; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; background: var(--plate); box-shadow: 0 4px 0 var(--plate-edge); }
-.tool b { position: absolute; top: -8px; right: -4px; min-width: 28px; height: 28px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; background: var(--signal); color: var(--plate); font-weight: 800; font-size: 16px; }
+.tool b { position: absolute; top: -8px; right: -2px; min-width: 28px; height: 28px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; background: var(--signal); color: var(--plate); font-weight: 800; font-size: 16px; }
 .tool b svg { width: 16px; height: 16px; }
 .tool[aria-pressed=true] { background: var(--signal); color: var(--plate); box-shadow: 0 4px 0 var(--signal-edge); }
 .tool[aria-pressed=true] b { background: var(--plate); color: var(--ink); }
@@ -52,3 +52,11 @@ h2 { font-size: 44px; font-weight: 800; line-height: 1; }
 .toggle :focus-visible, dialog :focus-visible { outline-color: var(--plate); }
 @media (prefers-reduced-motion: reduce) { dialog, #hint { transform: none; translate: -50% 0; transition: opacity 120ms; } dialog { translate: none; } }
 @media (max-width: 374px) { #top { gap: 4px; } .group { gap: 4px; } #top .plate { padding: 0 8px; gap: 4px; } #top #gear { padding: 0; } #top svg { width: 20px; height: 20px; } #top #gear svg { width: 24px; height: 24px; } }
+/* Wide screens: HUD at the sides, harbour at full height. */
+@media (min-aspect-ratio: 5/4) {
+  #top { width: 100%; padding: 16px; }
+  #tools { left: auto; right: 0; top: 50%; bottom: auto; translate: 0 -50%; width: 116px; padding: 0 16px; grid-template-columns: 1fr; gap: 16px; }
+  .tool b { right: auto; left: -8px; }
+  #hint { bottom: 24px; }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 440px) { .tool { height: 52px; gap: 0; } #tools { gap: 12px; } }

@@ -1,11 +1,12 @@
 // Game rules only: no DOM, no three.js. The view reads this state and drains `events`.
 import {
   SEATS, DIRS, BERTHS, OPEN_BERTHS, LOOP, BOARD_FROM, BOARD_TO, ENTRIES,
-  boardGeometry, arrivalPath,
+  boardGeometry,
 } from './layout.js';
 import { shipCells } from './level.js';
+import { arrival, departure, clearWait } from './traffic.js';
 
-const SAIL_SPEED = 12, WALK = 0.45, DEPART = 2.2, BERTH_FREE_AT = 0.7, LIFT = 2.4, JAM_DELAY = 2.5;
+const WALK = 0.45, BERTH_FREE_AT = 0.7, LIFT = 2.4, JAM_DELAY = 2.5;
 const mod1 = (v) => ((v % 1) + 1) % 1;
 
 export class Sim {
@@ -59,11 +60,18 @@ export class Sim {
     const berth = this.freeBerth();
     if (berth < 0) { this.emit('full', { ship }); return 'full'; }
     this.berths[berth].ship = ship;
-    Object.assign(ship, { berth, state: 'sailing', t: 0, path: arrivalPath(ship, this.geo, berth) });
-    ship.dur = ship.path.length / SAIL_SPEED + 0.35;
+    this.getUnderWay(ship, 'sailing', arrival(ship, this.geo, berth, this.ships.filter((s) => s.state === 'anchored')));
+    ship.berth = berth;
     this.unmoor(ship);
     this.emit('sail', { ship });
     return 'sail';
+  }
+
+  // Starts a move once the channel is clear of ships already sailing.
+  getUnderWay(ship, state, move) {
+    const others = this.ships.filter((s) => s !== ship && (s.state === 'sailing' || s.state === 'departing'));
+    const wait = clearWait(move, ship.len, others, this.geo);
+    Object.assign(ship, { state, move, wait, t: 0, dur: wait + move.dur });
   }
 
   openBerth() {
@@ -146,8 +154,8 @@ export class Sim {
       if (s.state === 'anchored' || s.state === 'gone') continue;
       s.t += dt;
       if (s.state === 'sailing' && s.t >= s.dur) { s.state = 'docked'; s.t = 0; s.since = this.time; this.emit('dock', { ship: s }); }
-      else if (s.state === 'docked' && s.aboard === s.seats) { s.state = 'departing'; s.t = 0; s.dur = DEPART; this.emit('depart', { ship: s }); }
-      else if (s.state === 'departing' && s.berth >= 0 && s.t >= BERTH_FREE_AT) { this.berths[s.berth].ship = null; s.berth = -1; }
+      else if (s.state === 'docked' && s.aboard === s.seats) { this.getUnderWay(s, 'departing', departure(s, s.berth)); this.emit('depart', { ship: s }); }
+      else if (s.state === 'departing' && s.berth >= 0 && s.t >= s.wait + BERTH_FREE_AT) { this.berths[s.berth].ship = null; s.berth = -1; }
       else if ((s.state === 'departing' || s.state === 'lifting') && s.t >= s.dur) s.state = 'gone';
     }
 
